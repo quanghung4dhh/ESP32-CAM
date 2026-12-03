@@ -32,7 +32,7 @@ constexpr unsigned long WIFI_CONNECT_TIMEOUT_MS = 20000;
 
 // ================= HTTP SERVERS =================
 
-// Control panel ("/" and "/control")
+// Control panel ("/")
 constexpr uint16_t CONTROL_PORT = 80;
 constexpr uint16_t CONTROL_CTRL_PORT = 32768;
 

@@ -143,8 +143,8 @@ static const char INDEX_HTML[] = R"rawliteral(
 
         <div class="setting">
           <label>JPEG Quality</label>
-          <input type="range" min="10" max="90"
-                 value="80" disabled>
+          <input type="range" min="10" max="63"
+            value="12" disabled>
           <p class="note">
             Available in the next development step.
           </p>
@@ -152,13 +152,13 @@ static const char INDEX_HTML[] = R"rawliteral(
 
         <div class="setting">
           <label>Brightness</label>
-          <input type="range" min="-2" max="2"
+          <input type="range" min="-3" max="3"
                  value="0" disabled>
         </div>
 
         <div class="setting">
           <label>Contrast</label>
-          <input type="range" min="-2" max="2"
+          <input type="range" min="-3" max="3"
                  value="0" disabled>
         </div>
 

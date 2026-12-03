@@ -3,7 +3,6 @@
 
 #include <Arduino.h>
 #include <lwip/sockets.h>
-#include <math.h>
 #include <stdlib.h>
 
 #include "app_config.h"
@@ -26,9 +25,7 @@ static esp_err_t indexHandler(httpd_req_t* req) {
 
 // ================= STREAM SERVER =================
 
-// Send boundary + header + JPEG as ONE chunk (fewer TCP segments / syscalls).
-// Takes ownership of jpgBuf: it is always freed before returning.
-
+// Send the multipart boundary, JPEG header and JPEG data.
 // Takes ownership of jpgBuf and always frees it before returning.
 static esp_err_t sendFrame(
     httpd_req_t* req,
@@ -93,7 +90,7 @@ static esp_err_t streamHandler(httpd_req_t* req) {
   StreamStats stats;
 
   while (true) {
-    // 1-4. Capture, zoom / resize and JPEG-encode one frame
+    // 1. Capture one native JPEG frame and copy it into an independent buffer.
     uint8_t* jpgBuf = nullptr;
     size_t jpgLen = 0;
     FramePipeline::Timings timings;
@@ -111,7 +108,7 @@ static esp_err_t streamHandler(httpd_req_t* req) {
     res = sendFrame(req, jpgBuf, jpgLen);
 
     if (res == ESP_ERR_NO_MEM) {
-      Serial.println("Stream packet allocation failed");
+      Serial.println("Stream response failed: insufficient memory");
       res = ESP_FAIL;
       break;
     }

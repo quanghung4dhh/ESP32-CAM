@@ -1,16 +1,14 @@
 #include <Arduino.h>
-#include <WiFi.h>
 
 #include "camera/camera_manager.h"
 #include "network/wifi_manager.h"
 #include "web/web_server.h"
-// ================= TUNING =================
 
 // ================= SETUP =================
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("\nESP32-CAM Stream Test");
+  Serial.println("\nESP32-CAM Stream");
 
   // Check PSRAM
   Serial.printf("PSRAM found: %s\n", psramFound() ? "YES" : "NO");
@@ -38,7 +36,7 @@ void setup() {
 void loop() {
   // Maintain Wi-Fi connection.
   maintainWiFi();
-  
+
   // Camera capture is handled by streamHandler().
   delay(1000);
 }
