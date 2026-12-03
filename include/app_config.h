@@ -11,8 +11,8 @@
 
 // ================= IMAGE =================
 
-// frame2jpg() quality: 0-100, HIGHER = better image (10 gave blocky output)
-constexpr int JPEG_QUALITY = 50;
+// Native camera JPEG quality: 0-63, lower means better quality.
+constexpr int JPEG_QUALITY = 12;
 
 // Size the SENSOR captures. QVGA is the fastest (VGA RGB565 only gave ~2 fps).
 constexpr framesize_t CAPTURE_FRAME_SIZE = FRAMESIZE_QVGA;

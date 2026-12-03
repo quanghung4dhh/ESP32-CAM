@@ -109,7 +109,7 @@ bool initCamera() {
                           : FRAMESIZE_QVGA;
 
   // Native JPEG quality: 0-63, lower means better quality.
-  config.jpeg_quality = 12;
+  config.jpeg_quality = JPEG_QUALITY;
 
   if (psramFound()) {
     config.fb_location = CAMERA_FB_IN_PSRAM;

@@ -125,32 +125,6 @@ static const char INDEX_HTML[] = R"rawliteral(
     <div class="layout">
 
       <section class="card">
-
-<div class="setting">
-  <label for="zoomRange">
-    Digital Zoom:
-    <span id="zoomValue">1.0×</span>
-  </label>
-
-  <input
-  type="range"
-  id="zoomRange"
-  min="1.0"
-  max="4.0"
-  step="0.1"
-  value="1.0"
-  oninput="
-    document.getElementById('zoomValue').textContent =
-    Number(this.value).toFixed(1) + '×';
-  "
-  onchange="sendZoom(this.value)"
->
-
-  <p class="note">
-    Adjust digital zoom from 1.0× to 4.0×.
-  </p>
-</div>
-
         <h2>Live Preview</h2>
 
         <div class="preview">
@@ -212,24 +186,6 @@ static const char INDEX_HTML[] = R"rawliteral(
 
 
   // Send zoom command to ESP32
-  async function sendZoom(value) {
-    try {
-      const response = await fetch(
-        `/control?zoom=${encodeURIComponent(value)}`
-      );
-
-      const message = await response.text();
-
-      if (!response.ok) {
-        throw new Error(message);
-      }
-
-      console.log(message);
-
-    } catch (error) {
-      console.error('Zoom control failed:', error);
-    }
-  }
 </script>
 </body>
 </html>

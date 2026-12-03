@@ -8,7 +8,6 @@
 
 #include "app_config.h"
 #include "camera/frame_pipeline.h"
-#include "control/zoom_controller.h"
 #include "esp_http_server.h"
 #include "index_html.h"
 #include "stream_stats.h"
@@ -26,57 +25,6 @@ static esp_err_t indexHandler(httpd_req_t* req) {
 }
 
 // GET /control?zoom=2.5  ->  change the digital zoom
-static esp_err_t controlHandler(httpd_req_t* req) {
-  char query[64];
-  char value[16];
-
-  // Get URL query string
-  if (httpd_req_get_url_query_str(
-          req, query, sizeof(query)) != ESP_OK) {
-    httpd_resp_send_err(
-        req, HTTPD_400_BAD_REQUEST, "Missing query");
-    return ESP_FAIL;
-  }
-
-  // Extract zoom parameter
-  if (httpd_query_key_value(
-          query, "zoom", value, sizeof(value)) != ESP_OK) {
-    httpd_resp_send_err(
-        req, HTTPD_400_BAD_REQUEST, "Missing zoom parameter");
-    return ESP_FAIL;
-  }
-
-  // Convert string to float
-  char* endPtr = nullptr;
-  float zoom = strtof(value, &endPtr);
-
-  // Validate input
-  if (endPtr == value || *endPtr != '\0' || !isfinite(zoom) ||
-      zoom < ZOOM_MIN || zoom > ZOOM_MAX) {
-    httpd_resp_send_err(
-        req, HTTPD_400_BAD_REQUEST, "Invalid zoom value");
-    return ESP_FAIL;
-  }
-
-  // Update requested zoom
-  ZoomController::setZoom(zoom);
-
-  Serial.printf(
-      "Requested Zoom: %.1fx\n", zoom);
-
-  // Send response
-  char response[64];
-  snprintf(
-      response,
-      sizeof(response),
-      "Zoom updated: %.1fx",
-      ZoomController::getZoom());
-
-  httpd_resp_set_type(req, "text/plain");
-
-  return httpd_resp_send(
-      req, response, HTTPD_RESP_USE_STRLEN);
-}
 
 // ================= STREAM SERVER =================
 
@@ -218,17 +166,6 @@ void startCameraServer() {
 
     if (httpd_register_uri_handler(controlServer, &indexUri) != ESP_OK) {
       Serial.println("Failed to register index URI!");
-      httpd_stop(controlServer);
-      return;
-    }
-    httpd_uri_t controlUri = {
-        .uri = "/control",
-        .method = HTTP_GET,
-        .handler = controlHandler,
-        .user_ctx = nullptr};
-
-    if (httpd_register_uri_handler(controlServer, &controlUri) != ESP_OK) {
-      Serial.println("Failed to register control URI!");
       httpd_stop(controlServer);
       return;
     }
