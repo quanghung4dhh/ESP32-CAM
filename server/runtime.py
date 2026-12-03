@@ -9,7 +9,12 @@ import threading
 
 from detector import MotionDetector
 from notifier import Notifier
-from settings import MOTION_ENABLED, MOTION_MIN_AREA, MOTION_THRESHOLD
+from settings import (
+    MOTION_ENABLED,
+    MOTION_MIN_AREA,
+    MOTION_SENSITIVITY,
+    MOTION_THRESHOLD,
+)
 from stream_client import FrameStore
 
 
@@ -26,7 +31,9 @@ def log(message):
 store = FrameStore()
 notifier = Notifier(log=log)
 detector = MotionDetector(
-    min_area=MOTION_MIN_AREA, threshold=MOTION_THRESHOLD
+    min_area=MOTION_MIN_AREA,
+    threshold=MOTION_THRESHOLD,
+    sensitivity=MOTION_SENSITIVITY,
 )
 
 pipeline_lock = threading.Lock()

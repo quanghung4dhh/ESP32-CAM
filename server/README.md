@@ -122,12 +122,14 @@ Lệnh gửi một ảnh thử tới mọi dịch vụ đã cấu hình và in k
 | Biến                                                                | Mặc định    | Ý nghĩa                                                                              |
 | ------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
 | `ESP_STREAM_URL`                                                    | (trống)     | Địa chỉ stream của ESP32, ví dụ `http://192.168.4.122:81/stream`                     |
+| `ESP_CONTROL_URL`                                                   | tự suy ra   | Địa chỉ điều khiển camera, mặc định `http://<IP>/control` (cùng IP với stream, cổng 80) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`                            | (trống)     | Bật thông báo Telegram                                                               |
 | `DISCORD_WEBHOOK_URL`                                               | (trống)     | Bật thông báo Discord (xem "Tạo webhook Discord")                                    |
 | `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_ALLOWED_USER_IDS` | (trống)     | Bật bot nhận lệnh Discord (xem "Lệnh qua Discord")                                   |
 | `DISCORD_USERNAME`                                                  | `ESP32-CAM` | Tên hiển thị của webhook khi gửi tin                                                 |
 | `MOTION_ENABLED`                                                    | `true`      | Bật/tắt phát hiện chuyển động                                                        |
-| `MOTION_MIN_AREA`                                                   | `600`       | Diện tích (điểm ảnh) tối thiểu của vùng thay đổi. Tăng nếu báo nhầm, giảm nếu bỏ sót |
+| `MOTION_SENSITIVITY`                                                | `5`         | Độ nhạy 1-10 (cao = nhạy hơn), chỉnh được ngay trên dashboard. Mức 5 dùng đúng `MOTION_MIN_AREA` và `MOTION_THRESHOLD` |
+| `MOTION_MIN_AREA`                                                   | `600`       | Diện tích tối thiểu của vùng thay đổi, tính theo ảnh 320×240 (tự quy đổi khi đổi độ phân giải). Tăng nếu báo nhầm, giảm nếu bỏ sót |
 | `MOTION_THRESHOLD`                                                  | `25`        | Độ lệch sáng (0-255) để tính là thay đổi                                             |
 | `MOTION_MIN_FRAMES`                                                 | `2`         | Số khung liên tiếp có chuyển động mới báo                                            |
 | `MOTION_COOLDOWN`                                                   | `30`        | Giây tối thiểu giữa hai thông báo                                                    |
@@ -135,6 +137,26 @@ Lệnh gửi một ảnh thử tới mọi dịch vụ đã cấu hình và in k
 | `MAX_EVENT_DAYS`                                                    | `7`         | Xóa ảnh cũ hơn số ngày này (`0` = không xóa theo tuổi)                               |
 | `SAVE_UPLOADS`                                                      | `false`     | Lưu mọi ảnh gửi tới `/upload`                                                        |
 | `PORT`                                                              | `5000`      | Cổng của server                                                                      |
+
+## Cài đặt camera trên dashboard
+
+Phần **Cài đặt** trên trang dashboard cho chỉnh:
+
+| Cài đặt            | Tác dụng                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| Zoom (1-4×)        | Phóng to phần hiển thị trên trình duyệt (rê chuột để chọn vùng). Không đổi ảnh lưu/gửi đi |
+| Độ sáng (-2 đến 2) | Gửi tới camera, lưu trong flash của ESP32 nên giữ nguyên sau khi khởi động lại            |
+| Tương phản (-2..2) | Như độ sáng                                                                                |
+| Độ phân giải       | QVGA 320×240, VGA 640×480, SVGA 800×600 (lưu trong flash; cần PSRAM cho VGA/SVGA)         |
+| Độ nhạy chuyển động | 1-10, áp dụng ngay cho server (đặt giá trị mặc định bằng `MOTION_SENSITIVITY`)           |
+
+Server chuyển lệnh tới ESP32 qua `GET /control?var=<tên>&val=<giá trị>` (cổng 80),
+đọc giá trị hiện tại qua `GET /status`. API của server: `GET /api/settings` và
+`POST /api/settings/<brightness|contrast|resolution|sensitivity>?val=...`,
+ví dụ `curl -X POST "http://<IP>:5000/api/settings/brightness?val=1"`.
+
+Độ phân giải lớn hơn làm giảm fps và tăng dung lượng ảnh. Kích thước tối đa chọn
+được đặt bằng `CAMERA_MAX_FRAME_SIZE` trong `include/app_config.h`.
 
 ## Cấu trúc mã nguồn
 

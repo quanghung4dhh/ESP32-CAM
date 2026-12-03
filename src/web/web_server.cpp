@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "app_config.h"
+#include "camera/camera_settings.h"
 #include "camera/frame_pipeline.h"
 #include "esp_http_server.h"
 #include "index_html.h"
@@ -21,6 +22,42 @@ static esp_err_t indexHandler(httpd_req_t* req) {
       req,
       INDEX_HTML,
       HTTPD_RESP_USE_STRLEN);
+}
+
+// GET /control?var=brightness&val=1  ->  change one camera setting
+static esp_err_t controlHandler(httpd_req_t* req) {
+  char query[64];
+  char var[24];
+  char val[16];
+
+  if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
+      httpd_query_key_value(query, "var", var, sizeof(var)) != ESP_OK ||
+      httpd_query_key_value(query, "val", val, sizeof(val)) != ESP_OK) {
+    return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                               "var and val are required");
+  }
+
+  if (!applyCameraSetting(var, val)) {
+    return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                               "invalid setting or value");
+  }
+
+  return httpd_resp_send(req, "OK", HTTPD_RESP_USE_STRLEN);
+}
+
+// GET /status  ->  current camera settings as JSON
+static esp_err_t statusHandler(httpd_req_t* req) {
+  char json[160];
+  size_t len = cameraSettingsJson(json, sizeof(json));
+
+  if (len == 0) {
+    return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "camera not ready");
+  }
+
+  httpd_resp_set_type(req, "application/json");
+  httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+  return httpd_resp_send(req, json, len);
 }
 
 // ================= STREAM SERVER =================
@@ -150,16 +187,27 @@ void startCameraServer() {
   Serial.printf("[DEBUG] Control server result: 0x%x\n", controlErr);
 
   if (controlErr == ESP_OK) {
-    httpd_uri_t indexUri = {
-        .uri = "/",
-        .method = HTTP_GET,
-        .handler = indexHandler,
-        .user_ctx = nullptr};
+    const httpd_uri_t controlUris[] = {
+        {.uri = "/",
+         .method = HTTP_GET,
+         .handler = indexHandler,
+         .user_ctx = nullptr},
+        {.uri = "/control",
+         .method = HTTP_GET,
+         .handler = controlHandler,
+         .user_ctx = nullptr},
+        {.uri = "/status",
+         .method = HTTP_GET,
+         .handler = statusHandler,
+         .user_ctx = nullptr},
+    };
 
-    if (httpd_register_uri_handler(controlServer, &indexUri) != ESP_OK) {
-      Serial.println("Failed to register index URI!");
-      httpd_stop(controlServer);
-      return;
+    for (const auto& uri : controlUris) {
+      if (httpd_register_uri_handler(controlServer, &uri) != ESP_OK) {
+        Serial.printf("Failed to register URI %s!\n", uri.uri);
+        httpd_stop(controlServer);
+        return;
+      }
     }
 
     Serial.printf("Control Panel server started on port %u!\n",

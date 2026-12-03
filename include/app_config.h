@@ -15,8 +15,14 @@
 // Lower value means higher image quality.
 constexpr int CAMERA_JPEG_QUALITY = 12;
 
-// Size the SENSOR captures. QVGA is the fastest (VGA RGB565 only gave ~2 fps).
+// Frame size used at boot (until the user picks another one in the dashboard;
+// the choice is then saved in flash). QVGA is the fastest.
 constexpr framesize_t CAPTURE_FRAME_SIZE = FRAMESIZE_QVGA;
+
+// Largest frame size the user may select at runtime. The camera frame buffers
+// are allocated for this size at init and cannot grow later, so keep it as
+// small as you need. Without PSRAM only QVGA is available.
+constexpr framesize_t CAMERA_MAX_FRAME_SIZE = FRAMESIZE_SVGA;
 
 // Frames discarded after init so auto exposure / white balance can settle
 constexpr int WARMUP_FRAMES = 3;
