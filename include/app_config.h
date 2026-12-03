@@ -26,7 +26,7 @@ constexpr framesize_t CAPTURE_FRAME_SIZE = FRAMESIZE_QVGA;
 //   N = 3 -> 960x720 window
 //   N = 0 -> keep the driver default
 // A wider view may lower the sensor frame rate: try 5, then 4, then 3.
-constexpr int SENSOR_VIEW_DEN = 3;
+constexpr int SENSOR_VIEW_DEN = 0;
 
 // Size that is JPEG-encoded and sent to the browser. The sensor window
 // (camera_manager.cpp) and the resampler (image_processor.cpp) both use

@@ -125,6 +125,27 @@ bool initCamera() {
     return false;
   }
 
+  // Identify the connected camera sensor.
+  sensor_t* sensor = esp_camera_sensor_get();
+
+  if (sensor == nullptr) {
+    Serial.println("Failed to get camera sensor information!");
+    esp_camera_deinit();
+    return false;
+  }
+
+  Serial.printf(
+      "Detected camera sensor PID: 0x%04X\n",
+      sensor->id.PID);
+
+  if (sensor->id.PID == 0x3660) {
+    Serial.println("OV3660 sensor detected!");
+  } else if (sensor->id.PID == 0x2145) {
+    Serial.println("GC2145 sensor detected!");
+  } else {
+    Serial.println("Warning: Unknown camera sensor!");
+  }
+
   if (SENSOR_VIEW_DEN != 0 &&
       config.frame_size == FRAMESIZE_QVGA) {
     setSensorView(SENSOR_VIEW_DEN);
@@ -135,7 +156,22 @@ bool initCamera() {
     camera_fb_t* warm = esp_camera_fb_get();
 
     if (warm) {
+      if (i == 0) {
+        Serial.printf(
+            "Camera frame: %ux%u, format=%d, size=%u bytes\n",
+            warm->width,
+            warm->height,
+            warm->format,
+            (unsigned int)warm->len);
+
+        Serial.printf(
+            "PSRAM available: %u bytes\n",
+            (unsigned int)ESP.getFreePsram());
+      }
+
       esp_camera_fb_return(warm);
+    } else {
+      Serial.println("Warning: Failed to capture warmup frame!");
     }
 
     delay(50);
