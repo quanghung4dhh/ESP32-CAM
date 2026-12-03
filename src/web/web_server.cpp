@@ -5,7 +5,6 @@
 #include <lwip/sockets.h>
 #include <math.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include "app_config.h"
 #include "camera/frame_pipeline.h"
@@ -85,43 +84,49 @@ static esp_err_t controlHandler(httpd_req_t* req) {
 // Takes ownership of jpgBuf: it is always freed before returning.
 // Returns ESP_ERR_NO_MEM if the packet buffer could not be allocated, or the
 // httpd_resp_send_chunk() result (!= ESP_OK when the client went away).
-static esp_err_t sendFrame(httpd_req_t* req, uint8_t* jpgBuf, size_t jpgLen) {
+
+// Send multipart header and JPEG data as separate HTTP chunks.
+// Takes ownership of jpgBuf and always frees it before returning.
+static esp_err_t sendFrame(
+    httpd_req_t* req,
+    uint8_t* jpgBuf,
+    size_t jpgLen) {
   if (jpgBuf == nullptr || jpgLen == 0) {
     free(jpgBuf);
     return ESP_ERR_INVALID_ARG;
   }
+
   char head[128];
+
   int headLen = snprintf(
-      head, sizeof(head),
+      head,
+      sizeof(head),
       "\r\n--frame\r\n"
       "Content-Type: image/jpeg\r\n"
       "Content-Length: %u\r\n\r\n",
       (unsigned int)jpgLen);
+
   if (headLen < 0 || (size_t)headLen >= sizeof(head)) {
     free(jpgBuf);
     return ESP_FAIL;
   }
 
-  if (jpgLen > SIZE_MAX - (size_t)headLen) {
-    free(jpgBuf);
-    return ESP_ERR_INVALID_SIZE;
+  // 1. Send multipart boundary and JPEG header.
+  esp_err_t res = httpd_resp_send_chunk(
+      req,
+      head,
+      headLen);
+
+  // 2. Send JPEG data directly without allocating another large buffer.
+  if (res == ESP_OK) {
+    res = httpd_resp_send_chunk(
+        req,
+        (const char*)jpgBuf,
+        jpgLen);
   }
 
-  size_t packetLen = (size_t)headLen + jpgLen;
-  uint8_t* packet = (uint8_t*)malloc(packetLen);
-
-  if (packet == nullptr) {
-    free(jpgBuf);
-    return ESP_ERR_NO_MEM;
-  }
-
-  memcpy(packet, head, headLen);
-  memcpy(packet + headLen, jpgBuf, jpgLen);
-
+  // 3. Release the JPEG buffer.
   free(jpgBuf);
-
-  esp_err_t res = httpd_resp_send_chunk(req, (const char*)packet, packetLen);
-  free(packet);
 
   return res;
 }
