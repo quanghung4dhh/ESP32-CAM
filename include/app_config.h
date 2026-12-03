@@ -22,7 +22,7 @@ constexpr framesize_t CAPTURE_FRAME_SIZE = FRAMESIZE_QVGA;
 // Largest frame size the user may select at runtime. The camera frame buffers
 // are allocated for this size at init and cannot grow later, so keep it as
 // small as you need. Without PSRAM only QVGA is available.
-constexpr framesize_t CAMERA_MAX_FRAME_SIZE = FRAMESIZE_SVGA;
+constexpr framesize_t CAMERA_MAX_FRAME_SIZE = FRAMESIZE_UXGA;
 
 // Frames discarded after init so auto exposure / white balance can settle
 constexpr int WARMUP_FRAMES = 3;

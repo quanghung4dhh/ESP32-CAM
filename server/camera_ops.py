@@ -13,7 +13,8 @@ from event_store import add_event, cleanup_events
 from runtime import detector, log, notifier, pipeline_lock, state, store
 from settings import ESP_CONTROL_URL, EVENT_DIR
 
-RESOLUTIONS = ("qvga", "vga", "svga")  # smallest first (same names as the firmware)
+# smallest first (same names as the firmware)
+RESOLUTIONS = ("qvga", "cif", "vga", "svga", "xga", "hd", "sxga", "uxga")
 
 
 def set_motion_enabled(enabled: bool) -> bool:
@@ -130,7 +131,7 @@ def update_setting(name, value):
         return
 
     if name in ("brightness", "contrast"):
-        var, val = name, str(_parse_int(value, -2, 2))
+        var, val = name, str(_parse_int(value, -3, 3))
     elif name == "resolution":
         if value not in RESOLUTIONS:
             raise ValueError(f"resolution must be one of {', '.join(RESOLUTIONS)}")

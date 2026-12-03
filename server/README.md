@@ -145,9 +145,9 @@ Phần **Cài đặt** trên trang dashboard cho chỉnh:
 | Cài đặt            | Tác dụng                                                                                   |
 | ------------------ | ------------------------------------------------------------------------------------------ |
 | Zoom (1-4×)        | Phóng to phần hiển thị trên trình duyệt (rê chuột để chọn vùng). Không đổi ảnh lưu/gửi đi |
-| Độ sáng (-2 đến 2) | Gửi tới camera, lưu trong flash của ESP32 nên giữ nguyên sau khi khởi động lại            |
-| Tương phản (-2..2) | Như độ sáng                                                                                |
-| Độ phân giải       | QVGA 320×240, VGA 640×480, SVGA 800×600 (lưu trong flash; cần PSRAM cho VGA/SVGA)         |
+| Độ sáng (-3 đến 3) | Gửi tới camera, lưu trong flash của ESP32 nên giữ nguyên sau khi khởi động lại            |
+| Tương phản (-3..3) | Như độ sáng                                                                                |
+| Độ phân giải       | QVGA 320×240, CIF 352×288, VGA 640×480, SVGA 800×600, XGA 1024×768, HD 1280×720, SXGA 1280×1024, UXGA 1600×1200 (lưu trong flash; cần PSRAM từ VGA trở lên; độ phân giải càng cao fps càng thấp)         |
 | Độ nhạy chuyển động | 1-10, áp dụng ngay cho server (đặt giá trị mặc định bằng `MOTION_SENSITIVITY`)           |
 
 Server chuyển lệnh tới ESP32 qua `GET /control?var=<tên>&val=<giá trị>` (cổng 80),

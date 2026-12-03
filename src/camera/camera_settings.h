@@ -4,8 +4,9 @@
 #include <Arduino.h>
 
 // Change one camera setting at runtime and remember it across reboots.
-//   name  = "brightness" | "contrast"   value = "-2" .. "2"
-//   name  = "framesize"                 value = "qvga" | "vga" | "svga"
+//   name  = "brightness" | "contrast"   value = "-3" .. "3"
+//   name  = "framesize"                 value = "qvga" | "cif" | "vga" | "svga" | "xga" | "hd" |
+//                                 "sxga" | "uxga"
 // Returns false when the name or value is not accepted.
 bool applyCameraSetting(const char* name, const char* value);
 

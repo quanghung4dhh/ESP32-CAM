@@ -5,24 +5,42 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ESP32-CAM Security</title>
 <style>
-  body{margin:0;padding:20px;font-family:Arial,sans-serif;background:#111827;color:#f9fafb}
-  .wrap{max-width:900px;margin:auto}
-  .view{overflow:hidden;background:#000;border-radius:8px}
-  img.live{display:block;width:100%;transition:transform .1s}
-  .card{background:#1f2937;border-radius:10px;padding:16px;margin-top:16px}
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px 16px;font-family:Arial,sans-serif;background:#111827;color:#f9fafb}
+  h2{margin:0 0 10px;font-size:20px}
+  /* stream on the left, controls on the right */
+  .main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+  .view{position:relative;overflow:hidden;background:#000;border-radius:8px;
+        height:calc(100vh - 70px);min-height:240px;cursor:grab;touch-action:none;user-select:none}
+  .view.drag{cursor:grabbing}
+  img.live{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+           transform-origin:center center;pointer-events:none;-webkit-user-drag:none}
+  .badge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);padding:3px 8px;
+         border-radius:6px;font-size:12px;pointer-events:none}
+  .side{max-height:calc(100vh - 70px);overflow-y:auto}
+  .card{background:#1f2937;border-radius:10px;padding:14px;margin-bottom:14px}
   .ok{color:#4ade80}.bad{color:#f87171}.warn{color:#fbbf24}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
   .grid img{width:100%;border-radius:6px}.grid small{color:#9ca3af}
   button{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-size:15px;cursor:pointer}
+  button.sec{background:#374151;padding:5px 10px;font-size:13px}
   button:disabled{opacity:.5}
-  .set{display:grid;grid-template-columns:150px 1fr 60px;align-items:center;gap:10px;margin:12px 0}
+  .set{display:grid;grid-template-columns:105px 1fr 34px;align-items:center;gap:8px;margin:10px 0}
   .set input[type=range],.set select{width:100%}
   .set output{text-align:right;color:#9ca3af}
-  .hint{color:#9ca3af;font-size:13px;margin:4px 0 0}
-  @media (max-width:520px){.set{grid-template-columns:110px 1fr 50px}}
+  .hint{color:#9ca3af;font-size:12px;margin:4px 0 0;line-height:1.4}
+  .events{margin-top:4px}
+  @media (max-width:900px){
+    .main{grid-template-columns:1fr}
+    .view{height:55vh}
+    .side{max-height:none;overflow:visible}
+  }
 </style></head><body><div class="wrap">
 <h2>ESP32-CAM Security</h2>
-<div class="view" id="view"><img class="live" id="live" alt="Live stream"></div>
+<div class="main">
+<div class="view" id="view"><img class="live" id="live" alt="Live stream">
+  <div class="badge" id="badge">1.0×</div></div>
+<div class="side">
 <div class="card">
   <div id="status">Đang tải trạng thái...</div>
   <p><button id="snap" onclick="snap()">📸 Chụp ngay</button>
@@ -32,26 +50,35 @@ PAGE = """<!doctype html>
   <div class="set"><label for="zoom">Zoom</label>
     <input type="range" id="zoom" min="1" max="4" step="0.1" value="1">
     <output id="zoomv">1.0×</output></div>
-  <p class="hint">Zoom chỉ phóng to phần hiển thị trên trang này (rê chuột để chọn vùng); ảnh lưu và ảnh gửi đi vẫn là khung gốc.</p>
+  <p class="hint">Lăn chuột để zoom, kéo thả ảnh để di chuyển, nhấp đúp để về ban đầu. Zoom chỉ phóng to phần hiển thị trên trang này; ảnh lưu và ảnh gửi đi vẫn là khung gốc.
+    <button class="sec" type="button" onclick="resetView()">Đặt lại zoom</button></p>
   <div class="set"><label for="bri">Độ sáng</label>
-    <input type="range" id="bri" min="-2" max="2" step="1" value="0" class="cam">
+    <input type="range" id="bri" min="-3" max="3" step="1" value="0" class="cam">
     <output id="briv">0</output></div>
   <div class="set"><label for="con">Tương phản</label>
-    <input type="range" id="con" min="-2" max="2" step="1" value="0" class="cam">
+    <input type="range" id="con" min="-3" max="3" step="1" value="0" class="cam">
     <output id="conv">0</output></div>
   <div class="set"><label for="res">Độ phân giải</label>
     <select id="res" class="cam">
       <option value="qvga">QVGA 320×240</option>
+      <option value="cif">CIF 352×288</option>
       <option value="vga">VGA 640×480</option>
       <option value="svga">SVGA 800×600</option>
+      <option value="xga">XGA 1024×768</option>
+      <option value="hd">HD 1280×720</option>
+      <option value="sxga">SXGA 1280×1024</option>
+      <option value="uxga">UXGA 1600×1200</option>
     </select><span></span></div>
+  <p class="hint">Độ phân giải cao: ảnh nét hơn nhưng fps thấp hơn và cần nguồn 5V ổn định.</p>
   <div class="set"><label for="sens">Độ nhạy chuyển động</label>
     <input type="range" id="sens" min="1" max="10" step="1" value="5">
     <output id="sensv">5</output></div>
   <p class="hint">Độ nhạy cao: báo cả chuyển động nhỏ (dễ báo nhầm). Độ nhạy thấp: chỉ báo chuyển động lớn.</p>
   <div id="setmsg" class="hint"></div>
 </div>
-<div class="card"><b>Sự kiện chuyển động gần đây</b>
+</div>
+</div>
+<div class="card events"><b>Sự kiện chuyển động gần đây</b>
   <div class="grid" id="events"></div></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -75,25 +102,62 @@ async function snap(){
   refresh();
 }
 
-/* ---------- zoom (display only) ---------- */
-function setZoom(z){
-  live.style.transform='scale('+z+')';
-  $('zoomv').textContent=Number(z).toFixed(1)+'×';
-  view.style.cursor=z>1?'crosshair':'';
-  try{localStorage.setItem('zoom',z);}catch(e){}
+/* ---------- zoom + pan (display only) ---------- */
+let zoom=1,panX=0,panY=0;
+function clampPan(){
+  const W=view.clientWidth,H=view.clientHeight;
+  const nw=live.naturalWidth||W,nh=live.naturalHeight||H;
+  const k=Math.min(W/nw,H/nh);            // object-fit: contain
+  const mx=Math.max(0,(nw*k*zoom-W)/2),my=Math.max(0,(nh*k*zoom-H)/2);
+  panX=Math.min(mx,Math.max(-mx,panX));
+  panY=Math.min(my,Math.max(-my,panY));
 }
-$('zoom').oninput=e=>setZoom(e.target.value);
-view.onmousemove=e=>{  // the zoomed area follows the mouse
+function applyView(){
+  clampPan();
+  live.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';
+  $('zoomv').textContent=zoom.toFixed(1)+'×';
+  $('zoom').value=zoom;
+  $('badge').textContent=zoom.toFixed(1)+'×'+(live.naturalWidth?'  '+live.naturalWidth+'×'+live.naturalHeight:'');
+  try{localStorage.setItem('zoom',zoom);}catch(e){}
+}
+function zoomAt(z,cx,cy){  // keep the point under (cx,cy) fixed
+  z=Math.min(4,Math.max(1,z));
   const r=view.getBoundingClientRect();
-  live.style.transformOrigin=((e.clientX-r.left)/r.width*100)+'% '+((e.clientY-r.top)/r.height*100)+'%';
+  const dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2),k=z/zoom;
+  panX=dx-(dx-panX)*k;panY=dy-(dy-panY)*k;zoom=z;applyView();
+}
+function resetView(){panX=panY=0;zoom=1;applyView();}
+$('zoom').oninput=e=>{
+  const r=view.getBoundingClientRect();
+  zoomAt(Number(e.target.value),r.left+r.width/2,r.top+r.height/2);
 };
+view.addEventListener('wheel',e=>{
+  e.preventDefault();
+  zoomAt(zoom*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY);
+},{passive:false});
+view.ondblclick=resetView;
+let drag=null;
+view.onpointerdown=e=>{
+  if(e.button!==0)return;
+  drag={x:e.clientX,y:e.clientY,px:panX,py:panY};
+  view.setPointerCapture(e.pointerId);view.classList.add('drag');
+};
+view.onpointermove=e=>{
+  if(!drag)return;
+  panX=drag.px+e.clientX-drag.x;panY=drag.py+e.clientY-drag.y;applyView();
+};
+view.onpointerup=view.onpointercancel=()=>{drag=null;view.classList.remove('drag');};
+window.addEventListener('resize',applyView);
+live.onload=applyView;
+setInterval(()=>{if(zoom>1)applyView();},1000);  // picture size may change
 try{
-  const z=localStorage.getItem('zoom');
-  if(z){$('zoom').value=z;setZoom(z);}
+  const z=parseFloat(localStorage.getItem('zoom'));
+  if(z>=1&&z<=4)zoom=z;
 }catch(e){}
+applyView();
 
 /* ---------- camera + motion settings ---------- */
-const RES_ORDER=['qvga','vga','svga'];
+const RES_ORDER=['qvga','cif','vga','svga','xga','hd','sxga','uxga'];
 function msg(text,bad){const m=$('setmsg');m.textContent=text;m.style.color=bad?'#f87171':'';}
 
 async function loadSettings(){

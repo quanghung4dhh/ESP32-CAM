@@ -17,8 +17,13 @@ struct Resolution {
 
 const Resolution RESOLUTIONS[] = {
     {"qvga", FRAMESIZE_QVGA},  // 320x240
+    {"cif", FRAMESIZE_CIF},    // 352x288
     {"vga", FRAMESIZE_VGA},    // 640x480
     {"svga", FRAMESIZE_SVGA},  // 800x600
+    {"xga", FRAMESIZE_XGA},    // 1024x768
+    {"hd", FRAMESIZE_HD},      // 1280x720
+    {"sxga", FRAMESIZE_SXGA},  // 1280x1024
+    {"uxga", FRAMESIZE_UXGA},  // 1600x1200
 };
 
 const char* const SAVED_NAMES[] = {"framesize", "brightness", "contrast"};
@@ -61,12 +66,12 @@ bool applyToSensor(sensor_t* s, const char* name, const char* value) {
   int n = 0;
 
   if (strcmp(name, "brightness") == 0) {
-    return s->set_brightness && parseRange(value, -2, 2, &n) &&
+    return s->set_brightness && parseRange(value, -3, 3, &n) &&
            s->set_brightness(s, n) == 0;
   }
 
   if (strcmp(name, "contrast") == 0) {
-    return s->set_contrast && parseRange(value, -2, 2, &n) &&
+    return s->set_contrast && parseRange(value, -3, 3, &n) &&
            s->set_contrast(s, n) == 0;
   }
 
