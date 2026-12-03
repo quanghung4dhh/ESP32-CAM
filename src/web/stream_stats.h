@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-// Prints "fps | capture | encode | send | size | heap | RSSI" on Serial every
+// Prints "fps | capture | copy | send | size | heap | RSSI" on Serial every
 // STATS_INTERVAL_FRAMES streamed frames. Use it to see what limits the fps.
 class StreamStats {
  public:

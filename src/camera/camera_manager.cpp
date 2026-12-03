@@ -10,65 +10,6 @@
 
 // Widen the GC2145 field of view at QVGA by programming its window
 // and subsample registers directly.
-static void setSensorView(int den) {
-  sensor_t* s = esp_camera_sensor_get();
-
-  // 0x2145 = GC2145 product ID
-  if (s == nullptr || s->id.PID != 0x2145 || s->set_reg == nullptr) {
-    Serial.println("Sensor view: not a GC2145, skipped");
-    return;
-  }
-
-  if (den < 3 || den > 5) {
-    return;
-  }
-
-  const uint16_t outW = OUTPUT_WIDTH;
-  const uint16_t outH = OUTPUT_HEIGHT;
-  const uint16_t winW = outW * den;
-  const uint16_t winH = outH * den;
-  const uint16_t rowS = (1200 - winH) / 2;
-  const uint16_t colS = (1600 - winW) / 2;
-
-  struct Reg {
-    int reg;
-    int value;
-  };
-
-  const Reg regs[] = {
-      {0xfe, 0x00},
-      {0x90, 0x01},
-      {0x09, rowS >> 8},
-      {0x0a, rowS & 0xff},
-      {0x0b, colS >> 8},
-      {0x0c, colS & 0xff},
-      {0x0d, (winH + 8) >> 8},
-      {0x0e, (winH + 8) & 0xff},
-      {0x0f, (winW + 16) >> 8},
-      {0x10, (winW + 16) & 0xff},
-      {0x99, (den << 4) | den},
-      {0x9b, 0x00},
-      {0x9c, 0x00},
-      {0x9d, 0x00},
-      {0x9e, 0x00},
-      {0x9f, 0x00},
-      {0xa0, 0x00},
-      {0xa1, 0x00},
-      {0xa2, 0x00},
-      {0x95, outH >> 8},
-      {0x96, outH & 0xff},
-      {0x97, outW >> 8},
-      {0x98, outW & 0xff},
-  };
-
-  for (const Reg& r : regs) {
-    s->set_reg(s, r.reg, 0xff, r.value);
-  }
-
-  Serial.printf(
-      "Sensor view: window %ux%u, subsample 1/%d -> %ux%u\n",
-      winW, winH, den, outW, outH);
-}
 
 // ================= CAMERA INITIALIZATION =================
 
@@ -109,7 +50,7 @@ bool initCamera() {
                           : FRAMESIZE_QVGA;
 
   // Native JPEG quality: 0-63, lower means better quality.
-  config.jpeg_quality = JPEG_QUALITY;
+  config.jpeg_quality = CAMERA_JPEG_QUALITY;
 
   if (psramFound()) {
     config.fb_location = CAMERA_FB_IN_PSRAM;
@@ -147,11 +88,6 @@ bool initCamera() {
     Serial.println("GC2145 sensor detected!");
   } else {
     Serial.println("Warning: Unknown camera sensor!");
-  }
-
-  if (SENSOR_VIEW_DEN != 0 &&
-      config.frame_size == FRAMESIZE_QVGA) {
-    setSensorView(SENSOR_VIEW_DEN);
   }
 
   // Discard the first frames so exposure and white balance can settle.

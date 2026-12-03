@@ -11,7 +11,7 @@ enum class Status {
   Ok,
   InvalidArgument,
   CaptureFailed,
-  EncodeFailed,  // Buffer allocation failed
+  BufferAllocationFailed,  // Buffer allocation failed
 };
 
 struct Timings {

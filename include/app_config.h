@@ -11,22 +11,12 @@
 
 // ================= IMAGE =================
 
-// Native camera JPEG quality: 0-63, lower means better quality.
-constexpr int JPEG_QUALITY = 12;
+// Native camera JPEG quality: 0-63.
+// Lower value means higher image quality.
+constexpr int CAMERA_JPEG_QUALITY = 12;
 
 // Size the SENSOR captures. QVGA is the fastest (VGA RGB565 only gave ~2 fps).
 constexpr framesize_t CAPTURE_FRAME_SIZE = FRAMESIZE_QVGA;
-
-// Field of view of the GC2145 when it captures QVGA (320x240).
-// The driver reads only a small centre window of the 1600x1200 pixel array
-// (looks "zoomed in"). Here the sensor reads a (320*N) x (240*N) window and
-// subsamples it by 1/N, so the output stays 320x240:
-//   N = 5 -> whole 1600x1200 array (widest view)
-//   N = 4 -> 1280x960 window
-//   N = 3 -> 960x720 window
-//   N = 0 -> keep the driver default
-// A wider view may lower the sensor frame rate: try 5, then 4, then 3.
-constexpr int SENSOR_VIEW_DEN = 0;
 
 // Size that is JPEG-encoded and sent to the browser. The sensor window
 // (camera_manager.cpp) and the resampler (image_processor.cpp) both use
@@ -37,9 +27,6 @@ constexpr uint16_t OUTPUT_HEIGHT = 240;
 // Frames discarded after init so auto exposure / white balance can settle
 constexpr int WARMUP_FRAMES = 3;
 
-// Digital zoom limits (the slider in index_html.h must use the same range)
-constexpr float ZOOM_MIN = 1.0f;
-constexpr float ZOOM_MAX = 4.0f;
 
 // ================= Wi-Fi =================
 

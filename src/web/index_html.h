@@ -183,9 +183,6 @@ static const char INDEX_HTML[] = R"rawliteral(
     'http://' + window.location.hostname + ':81/stream';
 
   document.getElementById('cameraStream').src = streamUrl;
-
-
-  // Send zoom command to ESP32
 </script>
 </body>
 </html>

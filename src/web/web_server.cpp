@@ -24,16 +24,11 @@ static esp_err_t indexHandler(httpd_req_t* req) {
       HTTPD_RESP_USE_STRLEN);
 }
 
-// GET /control?zoom=2.5  ->  change the digital zoom
-
 // ================= STREAM SERVER =================
 
 // Send boundary + header + JPEG as ONE chunk (fewer TCP segments / syscalls).
 // Takes ownership of jpgBuf: it is always freed before returning.
-// Returns ESP_ERR_NO_MEM if the packet buffer could not be allocated, or the
-// httpd_resp_send_chunk() result (!= ESP_OK when the client went away).
 
-// Send multipart header and JPEG data as separate HTTP chunks.
 // Takes ownership of jpgBuf and always frees it before returning.
 static esp_err_t sendFrame(
     httpd_req_t* req,

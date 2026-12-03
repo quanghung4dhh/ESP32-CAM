@@ -54,7 +54,7 @@ FramePipeline::Status FramePipeline::captureJpeg(
   if (output == nullptr) {
     Serial.println("JPEG buffer allocation failed");
     esp_camera_fb_return(fb);
-    return Status::EncodeFailed;
+    return Status::BufferAllocationFailed;
   }
 
   // 5. Copy JPEG data before returning the camera framebuffer.
