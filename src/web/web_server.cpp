@@ -3,13 +3,10 @@
 
 #include <Arduino.h>
 #include <lwip/sockets.h>
-#include <math.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include "app_config.h"
 #include "camera/frame_pipeline.h"
-#include "control/zoom_controller.h"
 #include "esp_http_server.h"
 #include "index_html.h"
 #include "stream_stats.h"
@@ -26,102 +23,50 @@ static esp_err_t indexHandler(httpd_req_t* req) {
       HTTPD_RESP_USE_STRLEN);
 }
 
-// GET /control?zoom=2.5  ->  change the digital zoom
-static esp_err_t controlHandler(httpd_req_t* req) {
-  char query[64];
-  char value[16];
-
-  // Get URL query string
-  if (httpd_req_get_url_query_str(
-          req, query, sizeof(query)) != ESP_OK) {
-    httpd_resp_send_err(
-        req, HTTPD_400_BAD_REQUEST, "Missing query");
-    return ESP_FAIL;
-  }
-
-  // Extract zoom parameter
-  if (httpd_query_key_value(
-          query, "zoom", value, sizeof(value)) != ESP_OK) {
-    httpd_resp_send_err(
-        req, HTTPD_400_BAD_REQUEST, "Missing zoom parameter");
-    return ESP_FAIL;
-  }
-
-  // Convert string to float
-  char* endPtr = nullptr;
-  float zoom = strtof(value, &endPtr);
-
-  // Validate input
-  if (endPtr == value || *endPtr != '\0' || !isfinite(zoom) ||
-      zoom < ZOOM_MIN || zoom > ZOOM_MAX) {
-    httpd_resp_send_err(
-        req, HTTPD_400_BAD_REQUEST, "Invalid zoom value");
-    return ESP_FAIL;
-  }
-
-  // Update requested zoom
-  ZoomController::setZoom(zoom);
-
-  Serial.printf(
-      "Requested Zoom: %.1fx\n", zoom);
-
-  // Send response
-  char response[64];
-  snprintf(
-      response,
-      sizeof(response),
-      "Zoom updated: %.1fx",
-      ZoomController::getZoom());
-
-  httpd_resp_set_type(req, "text/plain");
-
-  return httpd_resp_send(
-      req, response, HTTPD_RESP_USE_STRLEN);
-}
-
 // ================= STREAM SERVER =================
 
-// Send boundary + header + JPEG as ONE chunk (fewer TCP segments / syscalls).
-// Takes ownership of jpgBuf: it is always freed before returning.
-// Returns ESP_ERR_NO_MEM if the packet buffer could not be allocated, or the
-// httpd_resp_send_chunk() result (!= ESP_OK when the client went away).
-static esp_err_t sendFrame(httpd_req_t* req, uint8_t* jpgBuf, size_t jpgLen) {
+// Send the multipart boundary, JPEG header and JPEG data.
+// Takes ownership of jpgBuf and always frees it before returning.
+static esp_err_t sendFrame(
+    httpd_req_t* req,
+    uint8_t* jpgBuf,
+    size_t jpgLen) {
   if (jpgBuf == nullptr || jpgLen == 0) {
     free(jpgBuf);
     return ESP_ERR_INVALID_ARG;
   }
+
   char head[128];
+
   int headLen = snprintf(
-      head, sizeof(head),
+      head,
+      sizeof(head),
       "\r\n--frame\r\n"
       "Content-Type: image/jpeg\r\n"
       "Content-Length: %u\r\n\r\n",
       (unsigned int)jpgLen);
+
   if (headLen < 0 || (size_t)headLen >= sizeof(head)) {
     free(jpgBuf);
     return ESP_FAIL;
   }
 
-  if (jpgLen > SIZE_MAX - (size_t)headLen) {
-    free(jpgBuf);
-    return ESP_ERR_INVALID_SIZE;
+  // 1. Send multipart boundary and JPEG header.
+  esp_err_t res = httpd_resp_send_chunk(
+      req,
+      head,
+      headLen);
+
+  // 2. Send JPEG data directly without allocating another large buffer.
+  if (res == ESP_OK) {
+    res = httpd_resp_send_chunk(
+        req,
+        (const char*)jpgBuf,
+        jpgLen);
   }
 
-  size_t packetLen = (size_t)headLen + jpgLen;
-  uint8_t* packet = (uint8_t*)malloc(packetLen);
-
-  if (packet == nullptr) {
-    free(jpgBuf);
-    return ESP_ERR_NO_MEM;
-  }
-
-  memcpy(packet, head, headLen);
-  memcpy(packet + headLen, jpgBuf, jpgLen);
-
+  // 3. Release the JPEG buffer.
   free(jpgBuf);
-
-  esp_err_t res = httpd_resp_send_chunk(req, (const char*)packet, packetLen);
-  free(packet);
 
   return res;
 }
@@ -145,7 +90,7 @@ static esp_err_t streamHandler(httpd_req_t* req) {
   StreamStats stats;
 
   while (true) {
-    // 1-4. Capture, zoom / resize and JPEG-encode one frame
+    // 1. Capture one native JPEG frame and copy it into an independent buffer.
     uint8_t* jpgBuf = nullptr;
     size_t jpgLen = 0;
     FramePipeline::Timings timings;
@@ -163,7 +108,7 @@ static esp_err_t streamHandler(httpd_req_t* req) {
     res = sendFrame(req, jpgBuf, jpgLen);
 
     if (res == ESP_ERR_NO_MEM) {
-      Serial.println("Stream packet allocation failed");
+      Serial.println("Stream response failed: insufficient memory");
       res = ESP_FAIL;
       break;
     }
@@ -176,7 +121,11 @@ static esp_err_t streamHandler(httpd_req_t* req) {
     // 6. Statistics
     uint32_t t3 = micros();
 
-    stats.record(timings.captureUs, timings.encodeUs, t3 - t2, thisJpgLen);
+    stats.record(
+        timings.captureUs,
+        timings.copyUs,
+        t3 - t2,
+        thisJpgLen);
   }
 
   return res;
@@ -209,17 +158,6 @@ void startCameraServer() {
 
     if (httpd_register_uri_handler(controlServer, &indexUri) != ESP_OK) {
       Serial.println("Failed to register index URI!");
-      httpd_stop(controlServer);
-      return;
-    }
-    httpd_uri_t controlUri = {
-        .uri = "/control",
-        .method = HTTP_GET,
-        .handler = controlHandler,
-        .user_ctx = nullptr};
-
-    if (httpd_register_uri_handler(controlServer, &controlUri) != ESP_OK) {
-      Serial.println("Failed to register control URI!");
       httpd_stop(controlServer);
       return;
     }

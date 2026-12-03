@@ -67,10 +67,6 @@ bool isWiFiConnected() {
   return WiFi.status() == WL_CONNECTED;
 }
 
-// Get local IP address
-IPAddress getLocalIP() {
-  return WiFi.localIP();
-}
 
 // Maintain connection and reconnect when disconnected
 void maintainWiFi() {
@@ -100,14 +96,4 @@ void maintainWiFi() {
   }
 }
 
-// Force a clean reconnect (stale association, bad DHCP lease, etc.)
-void forceReconnectWiFi() {
-  Serial.println("Forcing Wi-Fi reconnect...");
 
-  WiFi.disconnect();
-  delay(200);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-
-  lastReconnectAttempt = millis();
-  reconnecting = true;
-}
