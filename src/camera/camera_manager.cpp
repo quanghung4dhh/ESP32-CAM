@@ -39,7 +39,8 @@ bool initCamera() {
   // Use native JPEG output from OV3660.
   config.pixel_format = PIXFORMAT_JPEG;
 
-  // VGA RGB565 needs ~600 KB per buffer, so it only fits in PSRAM.
+  // Use the configured frame size when PSRAM is available.
+  // Fall back to QVGA when PSRAM is unavailable.
   config.frame_size = psramFound()
                           ? CAPTURE_FRAME_SIZE
                           : FRAMESIZE_QVGA;

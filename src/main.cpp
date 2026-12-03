@@ -8,7 +8,7 @@
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("\nESP32-CAM Stream");
+  Serial.println("\nESP32-CAM Security Camera");
 
   // Check PSRAM
   Serial.printf("PSRAM found: %s\n", psramFound() ? "YES" : "NO");
