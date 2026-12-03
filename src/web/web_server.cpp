@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <lwip/sockets.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "app_config.h"
 #include "camera/camera_settings.h"
@@ -88,22 +89,29 @@ static esp_err_t sendFrame(
     return ESP_FAIL;
   }
 
-  // 1. Send multipart boundary and JPEG header.
-  esp_err_t res = httpd_resp_send_chunk(
-      req,
-      head,
-      headLen);
-
-  // 2. Send JPEG data directly without allocating another large buffer.
-  if (res == ESP_OK) {
-    res = httpd_resp_send_chunk(
-        req,
-        (const char*)jpgBuf,
-        jpgLen);
+  // Send boundary + header + JPEG as ONE chunk. Two separate chunks mean
+  // 6 tiny socket writes per frame (chunk size line, data and CRLF each go
+  // out as their own TCP segment), which can make the receiver's delayed
+  // ACK stall the stream.
+  if (jpgLen > SIZE_MAX - (size_t)headLen) {
+    free(jpgBuf);
+    return ESP_ERR_INVALID_SIZE;
   }
 
-  // 3. Release the JPEG buffer.
+  const size_t packetLen = (size_t)headLen + jpgLen;
+  uint8_t* packet = (uint8_t*)malloc(packetLen);
+
+  if (packet == nullptr) {
+    free(jpgBuf);
+    return ESP_ERR_NO_MEM;
+  }
+
+  memcpy(packet, head, headLen);
+  memcpy(packet + headLen, jpgBuf, jpgLen);
   free(jpgBuf);
+
+  esp_err_t res = httpd_resp_send_chunk(req, (const char*)packet, packetLen);
+  free(packet);
 
   return res;
 }
