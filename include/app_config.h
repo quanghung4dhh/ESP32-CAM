@@ -18,15 +18,8 @@ constexpr int CAMERA_JPEG_QUALITY = 12;
 // Size the SENSOR captures. QVGA is the fastest (VGA RGB565 only gave ~2 fps).
 constexpr framesize_t CAPTURE_FRAME_SIZE = FRAMESIZE_QVGA;
 
-// Size that is JPEG-encoded and sent to the browser. The sensor window
-// (camera_manager.cpp) and the resampler (image_processor.cpp) both use
-// these values, so change them here only.
-constexpr uint16_t OUTPUT_WIDTH = 320;
-constexpr uint16_t OUTPUT_HEIGHT = 240;
-
 // Frames discarded after init so auto exposure / white balance can settle
 constexpr int WARMUP_FRAMES = 3;
-
 
 // ================= Wi-Fi =================
 
