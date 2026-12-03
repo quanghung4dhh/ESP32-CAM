@@ -12,7 +12,6 @@ PAGE = """<!doctype html>
   .ok{color:#4ade80}.bad{color:#f87171}.warn{color:#fbbf24}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
   .grid img{width:100%;border-radius:6px}.grid small{color:#9ca3af}
-  input[type=range]{width:100%}
   button{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-size:15px;cursor:pointer}
   button:disabled{opacity:.5}
 </style></head><body><div class="wrap">
@@ -22,12 +21,6 @@ PAGE = """<!doctype html>
   <div id="status">Đang tải trạng thái...</div>
   <p><button id="snap" onclick="snap()">📸 Chụp ngay</button>
      <span id="snapmsg"></span></p>
-  {% if zoom_enabled %}
-  <p>Zoom: <b id="zv">1.0×</b></p>
-  <input type="range" id="zoom" min="1" max="4" step="0.1" value="1"
-         oninput="zv.textContent=Number(this.value).toFixed(1)+'×'"
-         onchange="fetch('/api/zoom?value='+this.value)">
-  {% endif %}
 </div>
 <div class="card"><b>Sự kiện chuyển động gần đây</b>
   <div class="grid" id="events"></div></div>

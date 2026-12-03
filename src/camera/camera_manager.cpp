@@ -6,11 +6,6 @@
 #include "app_config.h"
 #include "esp_camera.h"
 
-// ================= SENSOR CONFIGURATION =================
-
-// Widen the GC2145 field of view at QVGA by programming its window
-// and subsample registers directly.
-
 // ================= CAMERA INITIALIZATION =================
 
 bool initCamera() {

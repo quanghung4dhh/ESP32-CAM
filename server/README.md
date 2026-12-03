@@ -21,8 +21,8 @@ Telegram và Discord đều tùy chọn: bật cái nào thì đặt biến củ
 bật cả hai (thông báo được gửi song song). Nên đặt các biến này trong file
 `server/.env` (xem `.env.example`) thay vì `export`.
 
-Mở `http://<IP-máy-chạy-server>:5000/` để xem video, chỉnh zoom và xem các
-ảnh chuyển động gần đây.
+Mở `http://<IP-máy-chạy-server>:5000/` để xem video trực tiếp, chụp ảnh
+và theo dõi các sự kiện chuyển động gần đây.
 
 > Khi server đang giữ kết nối stream của ESP32, trang điều khiển của chính
 > ESP32 (cổng 80) sẽ không hiện được video (ESP32 chỉ phục vụ một người xem
@@ -89,14 +89,14 @@ từ chối. Câu trả lời (kể cả ảnh) chỉ mình bạn thấy (_ephem
 hiện. Token bot là bí mật như mật khẩu: không commit, không gửi cho ai; nếu lộ,
 bấm **Reset Token** trong Developer Portal.
 
-| Lỗi trong log                                  | Nguyên nhân                                              |
-| ---------------------------------------------- | -------------------------------------------------------- |
-| `Bot disabled: missing DISCORD_BOT_TOKEN`      | Chưa đặt token                                           |
-| `Bot disabled: discord.py is not installed`    | Chưa chạy `pip install -r requirements.txt`              |
-| `Bot disabled: Missing DISCORD_ALLOWED_USER_IDS` | Chưa đặt ID người dùng được phép                       |
-| `Login failed: DISCORD_BOT_TOKEN is wrong`     | Token sai hoặc đã reset                                  |
-| `Bot error: ..., retry in Ns`                  | Mất mạng hoặc Discord lỗi; bot tự thử lại                |
-| Gõ `/` không thấy lệnh                         | Chưa mời bot với scope `applications.commands`, hoặc sai `DISCORD_GUILD_ID` |
+| Lỗi trong log                                    | Nguyên nhân                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------------- |
+| `Bot disabled: missing DISCORD_BOT_TOKEN`        | Chưa đặt token                                                              |
+| `Bot disabled: discord.py is not installed`      | Chưa chạy `pip install -r requirements.txt`                                 |
+| `Bot disabled: Missing DISCORD_ALLOWED_USER_IDS` | Chưa đặt ID người dùng được phép                                            |
+| `Login failed: DISCORD_BOT_TOKEN is wrong`       | Token sai hoặc đã reset                                                     |
+| `Bot error: ..., retry in Ns`                    | Mất mạng hoặc Discord lỗi; bot tự thử lại                                   |
+| Gõ `/` không thấy lệnh                           | Chưa mời bot với scope `applications.commands`, hoặc sai `DISCORD_GUILD_ID` |
 
 ## Thử thông báo
 
@@ -119,45 +119,44 @@ Lệnh gửi một ảnh thử tới mọi dịch vụ đã cấu hình và in k
 
 ## Biến môi trường
 
-| Biến                                     | Mặc định    | Ý nghĩa                                                                              |
-| ---------------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
-| `ESP_STREAM_URL`                         | (trống)     | Địa chỉ stream của ESP32, ví dụ `http://192.168.4.122:81/stream`                     |
-| `ESP_CONTROL_URL`                        | tự suy ra   | Địa chỉ điều khiển zoom, mặc định `http://<IP>/control`                              |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | (trống)     | Bật thông báo Telegram                                                               |
-| `DISCORD_WEBHOOK_URL`                    | (trống)     | Bật thông báo Discord (xem "Tạo webhook Discord")                                    |
-| `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_ALLOWED_USER_IDS` | (trống) | Bật bot nhận lệnh Discord (xem "Lệnh qua Discord") |
-| `DISCORD_USERNAME`                       | `ESP32-CAM` | Tên hiển thị của webhook khi gửi tin                                                 |
-| `MOTION_ENABLED`                         | `true`      | Bật/tắt phát hiện chuyển động                                                        |
-| `MOTION_MIN_AREA`                        | `600`       | Diện tích (điểm ảnh) tối thiểu của vùng thay đổi. Tăng nếu báo nhầm, giảm nếu bỏ sót |
-| `MOTION_THRESHOLD`                       | `25`        | Độ lệch sáng (0-255) để tính là thay đổi                                             |
-| `MOTION_MIN_FRAMES`                      | `2`         | Số khung liên tiếp có chuyển động mới báo                                            |
-| `MOTION_COOLDOWN`                        | `30`        | Giây tối thiểu giữa hai thông báo                                                    |
-| `MAX_EVENT_FILES`                        | `200`       | Số ảnh tối đa giữ lại (ảnh chuyển động + ảnh chụp tay); ảnh cũ nhất bị xóa trước     |
-| `MAX_EVENT_DAYS`                         | `7`         | Xóa ảnh cũ hơn số ngày này (`0` = không xóa theo tuổi)                               |
-| `SAVE_UPLOADS`                           | `false`     | Lưu mọi ảnh gửi tới `/upload`                                                        |
-| `PORT`                                   | `5000`      | Cổng của server                                                                      |
+| Biến                                                                | Mặc định    | Ý nghĩa                                                                              |
+| ------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
+| `ESP_STREAM_URL`                                                    | (trống)     | Địa chỉ stream của ESP32, ví dụ `http://192.168.4.122:81/stream`                     |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`                            | (trống)     | Bật thông báo Telegram                                                               |
+| `DISCORD_WEBHOOK_URL`                                               | (trống)     | Bật thông báo Discord (xem "Tạo webhook Discord")                                    |
+| `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_ALLOWED_USER_IDS` | (trống)     | Bật bot nhận lệnh Discord (xem "Lệnh qua Discord")                                   |
+| `DISCORD_USERNAME`                                                  | `ESP32-CAM` | Tên hiển thị của webhook khi gửi tin                                                 |
+| `MOTION_ENABLED`                                                    | `true`      | Bật/tắt phát hiện chuyển động                                                        |
+| `MOTION_MIN_AREA`                                                   | `600`       | Diện tích (điểm ảnh) tối thiểu của vùng thay đổi. Tăng nếu báo nhầm, giảm nếu bỏ sót |
+| `MOTION_THRESHOLD`                                                  | `25`        | Độ lệch sáng (0-255) để tính là thay đổi                                             |
+| `MOTION_MIN_FRAMES`                                                 | `2`         | Số khung liên tiếp có chuyển động mới báo                                            |
+| `MOTION_COOLDOWN`                                                   | `30`        | Giây tối thiểu giữa hai thông báo                                                    |
+| `MAX_EVENT_FILES`                                                   | `200`       | Số ảnh tối đa giữ lại (ảnh chuyển động + ảnh chụp tay); ảnh cũ nhất bị xóa trước     |
+| `MAX_EVENT_DAYS`                                                    | `7`         | Xóa ảnh cũ hơn số ngày này (`0` = không xóa theo tuổi)                               |
+| `SAVE_UPLOADS`                                                      | `false`     | Lưu mọi ảnh gửi tới `/upload`                                                        |
+| `PORT`                                                              | `5000`      | Cổng của server                                                                      |
 
 ## Cấu trúc mã nguồn
 
 Chạy bằng `python app.py` (trong thư mục `server/`). Mỗi file một nhiệm vụ,
 khi gặp lỗi chỉ cần mở đúng file:
 
-| File                  | Nhiệm vụ                                                                  |
-| --------------------- | ------------------------------------------------------------------------- |
-| `app.py`              | Điểm vào: tạo Flask, in thông tin khởi động, bật stream và bot Telegram   |
-| `settings.py`         | Đọc biến môi trường / `.env`, đường dẫn thư mục ảnh                       |
-| `runtime.py`          | Đối tượng dùng chung: kho khung hình, notifier, bộ phát hiện, trạng thái  |
-| `motion_pipeline.py`  | Mỗi khung hình mới: phát hiện chuyển động, lưu ảnh, gửi cảnh báo          |
-| `event_store.py`      | Ảnh đã lưu trên đĩa, dọn ảnh cũ, danh sách sự kiện của dashboard          |
-| `camera_ops.py`       | Chụp ảnh, bật/tắt phát hiện chuyển động, lấy trạng thái hệ thống          |
-| `web_routes.py`       | Các đường dẫn HTTP (`/`, `/status`, `/api/...`, `/stream`, `/upload`)     |
-| `web_page.py`         | HTML của dashboard                                                        |
-| `telegram_bot.py`     | Nhận lệnh Telegram (long polling), chỉ nghe đúng `TELEGRAM_CHAT_ID`       |
-| `system_controller.py`| Chuyển lệnh Telegram thành thao tác (`/snapshot`, `/on`, `/off`, ...)     |
-| `discord_bot.py`      | Nhận lệnh Discord (slash commands), chỉ nghe `DISCORD_ALLOWED_USER_IDS`    |
-| `notifier.py`         | Gửi ảnh tới Telegram / Discord (`python notifier.py --test`)              |
-| `detector.py`         | Thuật toán phát hiện chuyển động (OpenCV)                                 |
-| `stream_client.py`    | Kéo stream MJPEG từ ESP32-CAM và giữ khung hình mới nhất                  |
+| File                   | Nhiệm vụ                                                                 |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `app.py`               | Điểm vào: tạo Flask, in thông tin khởi động, bật stream và bot Telegram  |
+| `settings.py`          | Đọc biến môi trường / `.env`, đường dẫn thư mục ảnh                      |
+| `runtime.py`           | Đối tượng dùng chung: kho khung hình, notifier, bộ phát hiện, trạng thái |
+| `motion_pipeline.py`   | Mỗi khung hình mới: phát hiện chuyển động, lưu ảnh, gửi cảnh báo         |
+| `event_store.py`       | Ảnh đã lưu trên đĩa, dọn ảnh cũ, danh sách sự kiện của dashboard         |
+| `camera_ops.py`        | Chụp ảnh, bật/tắt phát hiện chuyển động, lấy trạng thái hệ thống         |
+| `web_routes.py`        | Các đường dẫn HTTP (`/`, `/status`, `/api/...`, `/stream`, `/upload`)    |
+| `web_page.py`          | HTML của dashboard                                                       |
+| `telegram_bot.py`      | Nhận lệnh Telegram (long polling), chỉ nghe đúng `TELEGRAM_CHAT_ID`      |
+| `system_controller.py` | Chuyển lệnh Telegram thành thao tác (`/snapshot`, `/on`, `/off`, ...)    |
+| `discord_bot.py`       | Nhận lệnh Discord (slash commands), chỉ nghe `DISCORD_ALLOWED_USER_IDS`  |
+| `notifier.py`          | Gửi ảnh tới Telegram / Discord (`python notifier.py --test`)             |
+| `detector.py`          | Thuật toán phát hiện chuyển động (OpenCV)                                |
+| `stream_client.py`     | Kéo stream MJPEG từ ESP32-CAM và giữ khung hình mới nhất                 |
 
 ## Lưu ý bảo mật
 

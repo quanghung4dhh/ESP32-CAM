@@ -2,7 +2,6 @@
 
 from datetime import datetime
 
-import requests
 from flask import (
     Blueprint,
     Response,
@@ -17,7 +16,7 @@ import motion_pipeline
 from camera_ops import capture_snapshot, get_system_status
 from event_store import events_copy
 from runtime import store
-from settings import ESP_CONTROL_URL, EVENT_DIR, SAVE_UPLOADS
+from settings import EVENT_DIR, SAVE_UPLOADS
 from web_page import PAGE
 
 bp = Blueprint("web", __name__)
@@ -27,7 +26,7 @@ JPEG_SOI = b"\xff\xd8"
 
 @bp.route("/")
 def index():
-    return render_template_string(PAGE, zoom_enabled=bool(ESP_CONTROL_URL))
+    return render_template_string(PAGE)
 
 
 @bp.route("/health")
@@ -93,29 +92,6 @@ def stream():
 @bp.route("/events/<path:name>")
 def event_file(name):
     return send_from_directory(EVENT_DIR, name)
-
-
-@bp.route("/api/zoom")
-def api_zoom():
-    if not ESP_CONTROL_URL:
-        return jsonify({"error": "ESP_STREAM_URL / ESP_CONTROL_URL not set"}), 400
-
-    try:
-        value = float(request.args.get("value", ""))
-    except ValueError:
-        return jsonify({"error": "invalid zoom"}), 400
-
-    if not 1.0 <= value <= 4.0:
-        return jsonify({"error": "zoom must be between 1.0 and 4.0"}), 400
-
-    try:
-        resp = requests.get(
-            ESP_CONTROL_URL, params={"zoom": f"{value:.1f}"}, timeout=5
-        )
-    except requests.RequestException as exc:
-        return jsonify({"error": f"camera unreachable ({type(exc).__name__})"}), 502
-
-    return jsonify({"status": resp.status_code, "message": resp.text}), 200
 
 
 @bp.route("/upload", methods=["POST"])
