@@ -7,7 +7,6 @@ from flask import (
     Response,
     abort,
     jsonify,
-    render_template_string,
     request,
     send_from_directory,
 )
@@ -26,7 +25,7 @@ JPEG_SOI = b"\xff\xd8"
 
 @bp.route("/")
 def index():
-    return render_template_string(PAGE)
+    return PAGE
 
 
 @bp.route("/health")
