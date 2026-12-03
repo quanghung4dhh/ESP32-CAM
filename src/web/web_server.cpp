@@ -176,7 +176,11 @@ static esp_err_t streamHandler(httpd_req_t* req) {
     // 6. Statistics
     uint32_t t3 = micros();
 
-    stats.record(timings.captureUs, timings.encodeUs, t3 - t2, thisJpgLen);
+    stats.record(
+        timings.captureUs,
+        timings.copyUs,
+        t3 - t2,
+        thisJpgLen);
   }
 
   return res;

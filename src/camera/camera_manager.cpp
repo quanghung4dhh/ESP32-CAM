@@ -99,14 +99,17 @@ bool initCamera() {
   config.pin_reset = RESET_GPIO_NUM;
 
   config.xclk_freq_hz = 20000000;
-  config.pixel_format = PIXFORMAT_RGB565;
+
+  // Use native JPEG output from OV3660.
+  config.pixel_format = PIXFORMAT_JPEG;
 
   // VGA RGB565 needs ~600 KB per buffer, so it only fits in PSRAM.
   config.frame_size = psramFound()
                           ? CAPTURE_FRAME_SIZE
                           : FRAMESIZE_QVGA;
 
-  config.jpeg_quality = 12;  // Not used in RGB565 mode.
+  // Native JPEG quality: 0-63, lower means better quality.
+  config.jpeg_quality = 12;
 
   if (psramFound()) {
     config.fb_location = CAMERA_FB_IN_PSRAM;
