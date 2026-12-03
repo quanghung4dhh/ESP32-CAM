@@ -13,12 +13,24 @@ class MotionResult:
     boxes: list = field(default_factory=list)  # [(x, y, w, h), ...]
 
 
+SENSITIVITY_MIN = 1
+SENSITIVITY_MAX = 10
+SENSITIVITY_DEFAULT = 5  # uses min_area / threshold exactly as configured
+
+# min_area is given in pixels of a 320x240 (QVGA) picture; for other
+# resolutions it is scaled by the picture size so the sensitivity stays the same.
+REFERENCE_AREA = 320 * 240
+
+
 class MotionDetector:
     """Compares every frame with a slowly updated background image.
 
     Steps: gray -> blur -> |frame - background| -> threshold -> dilate ->
     contours. Using a running-average background (instead of only the
     previous frame) avoids missing slow movement and ignores flicker.
+
+    Sensitivity 1..10 (higher = more sensitive) scales both the brightness
+    threshold and the minimum changed area around the configured values.
     """
 
     def __init__(
@@ -29,16 +41,32 @@ class MotionDetector:
         background_alpha: float = 0.05,
         warmup_frames: int = 10,
         lighting_ratio: float = 0.6,
+        sensitivity: int = SENSITIVITY_DEFAULT,
     ):
         self.lighting_ratio = lighting_ratio
+        self.base_min_area = min_area
+        self.base_threshold = threshold
+        self.sensitivity = SENSITIVITY_DEFAULT
         self.min_area = min_area
         self.threshold = threshold
+        self.set_sensitivity(sensitivity)
         self.blur = blur if blur % 2 == 1 else blur + 1  # must be odd
         self.alpha = background_alpha
         self.warmup_frames = warmup_frames
 
         self._background = None
         self._seen = 0
+
+    def set_sensitivity(self, level: int):
+        """Set the sensitivity (1 = least, 10 = most) and return it."""
+        level = max(SENSITIVITY_MIN, min(SENSITIVITY_MAX, int(level)))
+        steps = SENSITIVITY_DEFAULT - level  # > 0: less sensitive
+
+        self.sensitivity = level
+        self.threshold = max(5, min(120, round(self.base_threshold * 1.25**steps)))
+        self.min_area = max(1, round(self.base_min_area * 1.5**steps))
+
+        return level
 
     def reset(self):
         self._background = None
@@ -77,11 +105,12 @@ class MotionDetector:
 
         boxes = []
         area = 0
+        min_area = self.min_area * gray.size / REFERENCE_AREA
 
         for contour in contours:
             contour_area = cv2.contourArea(contour)
 
-            if contour_area >= self.min_area:
+            if contour_area >= min_area:
                 boxes.append(cv2.boundingRect(contour))
                 area += int(contour_area)
 

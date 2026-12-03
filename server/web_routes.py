@@ -12,7 +12,12 @@ from flask import (
 )
 
 import motion_pipeline
-from camera_ops import capture_snapshot, get_system_status
+from camera_ops import (
+    capture_snapshot,
+    get_camera_settings,
+    get_system_status,
+    update_setting,
+)
 from event_store import events_copy
 from runtime import store
 from settings import EVENT_DIR, SAVE_UPLOADS
@@ -64,6 +69,25 @@ def api_snapshot():
         "status": "saved",
         "file": path.name,
     }), 200
+
+
+@bp.route("/api/settings")
+def api_settings():
+    """Current camera settings + motion sensitivity."""
+    return jsonify(get_camera_settings())
+
+
+@bp.route("/api/settings/<name>", methods=["POST"])
+def api_set_setting(name):
+    """Change brightness / contrast / resolution / sensitivity: ?val=..."""
+    try:
+        update_setting(name, request.args.get("val", ""))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except ConnectionError as exc:
+        return jsonify({"error": str(exc)}), 502
+
+    return jsonify({"status": "ok"}), 200
 
 
 @bp.route("/stream")

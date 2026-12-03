@@ -5,6 +5,7 @@ See README.md for the meaning of every variable.
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 try:  # optional: load settings from a .env file next to this script
     from dotenv import load_dotenv
@@ -41,8 +42,25 @@ def env_bool(name, default):
 
 # --------------------------------------------------------------- settings
 
+def default_control_url(stream_url):
+    """http://<IP>:81/stream  ->  http://<IP>/control (the ESP32 control port)."""
+    host = urlsplit(stream_url).hostname
+
+    if not host:
+        return ""
+
+    if ":" in host:  # IPv6 literal
+        host = f"[{host}]"
+
+    return f"http://{host}/control"
+
+
 ESP_STREAM_URL = os.getenv("ESP_STREAM_URL", "").strip()
+ESP_CONTROL_URL = os.getenv("ESP_CONTROL_URL", "").strip() or default_control_url(
+    ESP_STREAM_URL
+)
 MOTION_ENABLED = env_bool("MOTION_ENABLED", True)
+MOTION_SENSITIVITY = min(10, max(1, env_int("MOTION_SENSITIVITY", 5)))
 MOTION_MIN_AREA = env_int("MOTION_MIN_AREA", 600)
 MOTION_THRESHOLD = env_int("MOTION_THRESHOLD", 25)
 MOTION_MIN_FRAMES = env_int("MOTION_MIN_FRAMES", 2)

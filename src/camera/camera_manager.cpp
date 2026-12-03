@@ -4,6 +4,7 @@
 
 #include "../config/camera_pins.h"
 #include "app_config.h"
+#include "camera_settings.h"
 #include "esp_camera.h"
 
 // ================= CAMERA INITIALIZATION =================
@@ -39,10 +40,11 @@ bool initCamera() {
   // Use native JPEG output from OV3660.
   config.pixel_format = PIXFORMAT_JPEG;
 
-  // Use the configured frame size when PSRAM is available.
+  // Allocate the buffers for the largest size the user may select later
+  // (loadCameraSettings() then switches to the default / saved size).
   // Fall back to QVGA when PSRAM is unavailable.
   config.frame_size = psramFound()
-                          ? CAPTURE_FRAME_SIZE
+                          ? CAMERA_MAX_FRAME_SIZE
                           : FRAMESIZE_QVGA;
 
   // Native JPEG quality: 0-63, lower means better quality.
@@ -85,6 +87,9 @@ bool initCamera() {
   } else {
     Serial.println("Warning: Unknown camera sensor!");
   }
+
+  // Default frame size + settings saved from the dashboard.
+  loadCameraSettings();
 
   // Discard the first frames so exposure and white balance can settle.
   for (int i = 0; i < WARMUP_FRAMES; i++) {
